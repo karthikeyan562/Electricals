@@ -1,0 +1,17 @@
+{
+  "name": "My Electrical Stock Management",
+  "short_name": "My Electrical",
+  "description": "Smart automotive electrical workshop management for billing, spare parts stock, and customers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0A0B0E",
+  "theme_color": "#F5B427",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
