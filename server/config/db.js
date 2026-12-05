@@ -11,7 +11,7 @@ export async function connectDatabase() {
 
   if (!env.mongodbUri) {
     const err = new Error('MONGODB_URI environment variable is not configured.');
-    err.name = 'MongooseServerSelectionError';
+    err.name = 'MongooseMissingUriError';
     throw err;
   }
 
@@ -20,10 +20,13 @@ export async function connectDatabase() {
     globalCache.promise = mongoose
       .connect(env.mongodbUri, {
         bufferCommands: false,
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 5000,
       })
       .then((m) => m.connection)
       .catch((err) => {
         globalCache.promise = null;
+        globalCache.conn = null;
         throw err;
       });
   }

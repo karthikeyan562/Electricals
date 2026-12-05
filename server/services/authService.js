@@ -17,6 +17,13 @@ function sanitizeUser(user) {
 }
 
 function signToken(user) {
+  if (!env.jwtSecret) {
+    throw new AppError(
+      'Server authentication is not configured: set JWT_SECRET in Vercel environment variables.',
+      500
+    );
+  }
+
   return jwt.sign(
     {
       userId: user._id.toString(),

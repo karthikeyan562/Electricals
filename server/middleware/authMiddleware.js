@@ -4,6 +4,13 @@ import User from '../models/User.js';
 
 export async function requireAuth(req, res, next) {
   try {
+    if (!env.jwtSecret) {
+      return res.status(500).json({
+        success: false,
+        message: 'Server authentication is not configured: set JWT_SECRET in Vercel environment variables.',
+      });
+    }
+
     const authHeader = req.headers.authorization || '';
     if (!authHeader.startsWith('Bearer ')) {
       return res.status(401).json({

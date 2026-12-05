@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import env from './config/env.js';
 import { connectDatabase } from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
@@ -11,10 +12,11 @@ import stockRoutes from './routes/stockRoutes.js';
 import billRoutes from './routes/billRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
-import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
+import { AppError, errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(helmet());
 
@@ -22,29 +24,48 @@ export function createApp() {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  if (process.env.VERCEL_URL) {
-    allowedOrigins.push(`https://${process.env.VERCEL_URL}`);
-  }
-  if (process.env.VERCEL_BRANCH_URL) {
-    allowedOrigins.push(`https://${process.env.VERCEL_BRANCH_URL}`);
-  }
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    allowedOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  for (const host of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    if (host) {
+      allowedOrigins.push(`https://${host.trim()}`);
+    }
   }
 
   app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
-    const hostHeader = req.headers.host;
+    const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+      .split(',')[0]
+      .trim();
+    const hostHeader = String(req.headers.host || '').trim();
+    const candidateHosts = [forwardedHost, hostHeader].filter(Boolean);
+
     const isSameHostOrigin =
-      Boolean(requestOrigin && hostHeader) &&
-      (requestOrigin === `https://${hostHeader}` || requestOrigin === `http://${hostHeader}`);
+      Boolean(requestOrigin) &&
+      candidateHosts.some(
+        (h) => requestOrigin === `https://${h}` || requestOrigin === `http://${h}`
+      );
+
+    // On Vercel Multi-Service deployments, internal routing can rewrite Host headers; allow deployment origins.
+    const isVercelSameDeployment =
+      env.isVercel &&
+      Boolean(requestOrigin) &&
+      /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(requestOrigin);
 
     return cors({
       origin(origin, callback) {
-        if (!origin || !env.isProduction || isSameHostOrigin || allowedOrigins.includes(origin)) {
+        if (
+          !origin ||
+          !env.isProduction ||
+          isSameHostOrigin ||
+          isVercelSameDeployment ||
+          allowedOrigins.includes(origin)
+        ) {
           return callback(null, true);
         }
-        return callback(new Error('Not allowed by CORS'));
+        return callback(new AppError('Cross-origin request blocked by CORS.', 403));
       },
       credentials: false,
     })(req, res, next);
@@ -52,8 +73,27 @@ export function createApp() {
 
   app.use(express.json({ limit: '1mb' }));
 
-  app.get('/api/health', (req, res) => {
-    res.json({ success: true, status: 'ok', service: 'sk-electrical-api' });
+  app.get('/api/health', async (req, res) => {
+    let dbError = null;
+    if (req.query.checkDb === 'true') {
+      try {
+        await connectDatabase();
+      } catch (err) {
+        dbError = err?.name || 'DatabaseError';
+      }
+    }
+
+    res.json({
+      success: true,
+      status: 'ok',
+      service: 'my-electrical-api',
+      diagnostics: {
+        mongodbUriConfigured: Boolean(env.mongodbUri),
+        jwtSecretConfigured: Boolean(env.jwtSecret),
+        databaseReadyState: mongoose.connection.readyState,
+        ...(dbError ? { dbError } : {}),
+      },
+    });
   });
 
   // Ensure MongoDB is connected in serverless environments before handling API routes.

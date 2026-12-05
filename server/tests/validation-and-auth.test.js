@@ -8,7 +8,7 @@ import {
   escapeRegex,
 } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
-import { errorHandler } from '../middleware/errorMiddleware.js';
+import { errorHandler, AppError } from '../middleware/errorMiddleware.js';
 import { createApp } from '../app.js';
 import {
   parseNonNegativeNumber,
@@ -169,7 +169,35 @@ test('errorHandler maps database errors to 503 and hides unexpected 500 details'
   const res1 = mkRes();
   errorHandler(dbErr, {}, res1, () => {});
   assert.equal(res1.statusCode, 503);
-  assert.equal(res1.body.message, 'Unable to connect to the database.');
+  assert.match(res1.body.message, /Unable to connect to MongoDB Atlas/);
+
+  const authDbErr = new Error('bad auth : authentication failed');
+  authDbErr.name = 'MongoServerError';
+  authDbErr.code = 8000;
+  const resAuth = mkRes();
+  errorHandler(authDbErr, {}, resAuth, () => {});
+  assert.equal(resAuth.statusCode, 503);
+  assert.match(resAuth.body.message, /authentication failed/i);
+
+  const parseErr = new Error('Invalid scheme');
+  parseErr.name = 'MongoParseError';
+  const resParse = mkRes();
+  errorHandler(parseErr, {}, resParse, () => {});
+  assert.equal(resParse.statusCode, 503);
+  assert.match(resParse.body.message, /MONGODB_URI/i);
+
+  const missingUriErr = new Error('MONGODB_URI environment variable is not configured.');
+  missingUriErr.name = 'MongooseMissingUriError';
+  const resUri = mkRes();
+  errorHandler(missingUriErr, {}, resUri, () => {});
+  assert.equal(resUri.statusCode, 503);
+  assert.match(resUri.body.message, /MONGODB_URI/);
+
+  const corsErr = new AppError('Cross-origin request blocked by CORS.', 403);
+  const resCors = mkRes();
+  errorHandler(corsErr, {}, resCors, () => {});
+  assert.equal(resCors.statusCode, 403);
+  assert.match(resCors.body.message, /CORS/);
 
   const res2 = mkRes();
   errorHandler(new Error('sensitive internal stack info'), {}, res2, () => {});
