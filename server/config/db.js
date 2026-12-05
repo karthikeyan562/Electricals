@@ -1,9 +1,33 @@
 import mongoose from 'mongoose';
 import env from './env.js';
 
-export async function connectDatabase() {
-  mongoose.set('strictQuery', true);
-  await mongoose.connect(env.mongodbUri);
-  return mongoose.connection;
-}
+const globalCache = globalThis.__skMongooseCache || { conn: null, promise: null };
+globalThis.__skMongooseCache = globalCache;
 
+export async function connectDatabase() {
+  if (globalCache.conn && mongoose.connection.readyState === 1) {
+    return globalCache.conn;
+  }
+
+  if (!env.mongodbUri) {
+    const err = new Error('MONGODB_URI environment variable is not configured.');
+    err.name = 'MongooseServerSelectionError';
+    throw err;
+  }
+
+  if (!globalCache.promise) {
+    mongoose.set('strictQuery', true);
+    globalCache.promise = mongoose
+      .connect(env.mongodbUri, {
+        bufferCommands: false,
+      })
+      .then((m) => m.connection)
+      .catch((err) => {
+        globalCache.promise = null;
+        throw err;
+      });
+  }
+
+  globalCache.conn = await globalCache.promise;
+  return globalCache.conn;
+}
