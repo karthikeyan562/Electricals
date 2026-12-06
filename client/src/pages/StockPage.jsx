@@ -17,7 +17,17 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { apiRequest } from '../services/api';
+import {
+  correctStockQuantity,
+  createProduct,
+  deleteProduct,
+  listProducts,
+  listStockHistory,
+  recordDamage,
+  recordPurchase,
+  seedStarterProducts,
+  updateProduct,
+} from '../services/workshopStore';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 const CATEGORY_KEYS = [
@@ -76,13 +86,13 @@ export default function StockPage() {
     setLoading(true);
     setError('');
     try {
-      const params = new URLSearchParams();
-      if (search.trim()) params.set('search', search.trim());
-      if (categoryFilter !== 'all') params.set('category', categoryFilter);
-      if (lowStockOnly) params.set('lowStockOnly', 'true');
-      const qs = params.toString() ? `?${params.toString()}` : '';
-      const data = await apiRequest(`/stock/products${qs}`);
-      setProducts(data.products || []);
+      setProducts(
+        listProducts({
+          search,
+          category: categoryFilter,
+          lowStockOnly,
+        })
+      );
     } catch (err) {
       setError(err.message);
     } finally {
@@ -94,11 +104,7 @@ export default function StockPage() {
     setLoading(true);
     setError('');
     try {
-      const params = new URLSearchParams();
-      if (historyTypeFilter !== 'all') params.set('type', historyTypeFilter);
-      const qs = params.toString() ? `?${params.toString()}` : '';
-      const data = await apiRequest(`/stock/history${qs}`);
-      setHistory(data.history || []);
+      setHistory(listStockHistory({ type: historyTypeFilter }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -159,16 +165,10 @@ export default function StockPage() {
       };
 
       if (editingProduct) {
-        await apiRequest(`/stock/products/${editingProduct._id}`, {
-          method: 'PUT',
-          body: payload,
-        });
+        updateProduct(editingProduct._id, payload);
         setSuccess(t.stock.updatedSuccess);
       } else {
-        await apiRequest('/stock/products', {
-          method: 'POST',
-          body: payload,
-        });
+        createProduct(payload);
         setSuccess(t.stock.savedSuccess);
       }
       setProductModalOpen(false);
@@ -185,7 +185,7 @@ export default function StockPage() {
     setSuccess('');
     setLoading(true);
     try {
-      await apiRequest('/stock/products/seed-starter', { method: 'POST' });
+      seedStarterProducts();
       setSuccess(t.stock.starterLoadedMsg);
       await loadProducts();
     } catch (err) {
@@ -213,35 +213,26 @@ export default function StockPage() {
     try {
       const { mode, product } = adjustModal;
       if (mode === 'purchase') {
-        await apiRequest('/stock/purchase', {
-          method: 'POST',
-          body: {
-            productId: product._id,
-            quantity: Number(adjustQty),
-            purchasePrice: Number(adjustPrice || 0),
-            supplierName: adjustSupplier,
-            reason: adjustReason,
-          },
+        recordPurchase({
+          productId: product._id,
+          quantity: Number(adjustQty),
+          purchasePrice: Number(adjustPrice || 0),
+          supplierName: adjustSupplier,
+          reason: adjustReason,
         });
         setSuccess(t.stock.purchaseSuccess);
       } else if (mode === 'damage') {
-        await apiRequest('/stock/damage', {
-          method: 'POST',
-          body: {
-            productId: product._id,
-            quantity: Number(adjustQty),
-            reason: adjustReason,
-          },
+        recordDamage({
+          productId: product._id,
+          quantity: Number(adjustQty),
+          reason: adjustReason,
         });
         setSuccess(t.stock.damageSuccess);
       } else {
-        await apiRequest('/stock/correct', {
-          method: 'POST',
-          body: {
-            productId: product._id,
-            newQuantity: Number(adjustQty),
-            reason: adjustReason || 'Manual count adjustment',
-          },
+        correctStockQuantity({
+          productId: product._id,
+          newQuantity: Number(adjustQty),
+          reason: adjustReason || 'Manual count adjustment',
         });
         setSuccess(t.stock.correctSuccess);
       }
@@ -260,7 +251,7 @@ export default function StockPage() {
     setError('');
     setSuccess('');
     try {
-      await apiRequest(`/stock/products/${deleteTarget._id}`, { method: 'DELETE' });
+      deleteProduct(deleteTarget._id);
       setDeleteTarget(null);
       setSuccess(t.stock.deletedSuccess);
       await loadProducts();

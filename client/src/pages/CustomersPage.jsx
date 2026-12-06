@@ -14,7 +14,12 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { apiRequest } from '../services/api';
+import {
+  createCustomer,
+  deleteCustomer,
+  listCustomers,
+  updateCustomer,
+} from '../services/workshopStore';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 const EMPTY_FORM = {
@@ -47,9 +52,7 @@ export default function CustomersPage() {
     setLoading(true);
     setError('');
     try {
-      const qs = query.trim() ? `?search=${encodeURIComponent(query.trim())}` : '';
-      const data = await apiRequest(`/customers${qs}`);
-      setCustomers(data.customers || []);
+      setCustomers(listCustomers(query));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -106,20 +109,14 @@ export default function CustomersPage() {
     setSaving(true);
     try {
       if (editingCustomer) {
-        await apiRequest(`/customers/${editingCustomer._id}`, {
-          method: 'PUT',
-          body: {
-            name: form.name,
-            phone: form.phone,
-            notes: form.notes,
-          },
+        updateCustomer(editingCustomer._id, {
+          name: form.name,
+          phone: form.phone,
+          notes: form.notes,
         });
         setSuccess(t.customers.updatedSuccess);
       } else {
-        await apiRequest('/customers', {
-          method: 'POST',
-          body: form,
-        });
+        createCustomer(form);
         setSuccess(t.customers.savedSuccess);
       }
       setFormOpen(false);
@@ -137,7 +134,7 @@ export default function CustomersPage() {
     setError('');
     setSuccess('');
     try {
-      await apiRequest(`/customers/${deleteTarget._id}`, { method: 'DELETE' });
+      deleteCustomer(deleteTarget._id);
       setDeleteTarget(null);
       setSuccess(t.customers.deletedSuccess);
       await loadCustomers(search);

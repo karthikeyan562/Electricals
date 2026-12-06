@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { apiRequest } from '../services/api';
+import { askWorkshopAssistant, recordPurchase } from '../services/workshopStore';
 
 function getSpeechRecognitionCtor() {
   if (typeof window === 'undefined') return null;
@@ -144,10 +144,7 @@ export default function AssistantPage() {
     ]);
 
     try {
-      const res = await apiRequest('/assistant/ask', {
-        method: 'POST',
-        body: { query: trimmed, language: activeLang },
-      });
+      const res = await askWorkshopAssistant({ query: trimmed, language: activeLang });
 
       const assistantMsg = {
         id: Date.now() + 1,
@@ -176,14 +173,11 @@ export default function AssistantPage() {
     setConfirmBusy(true);
     setError('');
     try {
-      await apiRequest('/stock/purchase', {
-        method: 'POST',
-        body: {
-          productId: action.productId,
-          quantity: action.addQuantity,
-          purchasePrice: action.purchasePrice,
-          reason: 'Confirmed via Voice/AI Assistant',
-        },
+      recordPurchase({
+        productId: action.productId,
+        quantity: action.addQuantity,
+        purchasePrice: action.purchasePrice,
+        reason: 'Confirmed via Voice/AI Assistant',
       });
 
       setMessages((prev) =>

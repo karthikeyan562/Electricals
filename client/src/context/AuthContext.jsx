@@ -1,69 +1,35 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { apiRequest, getStoredToken, setStoredToken } from '../services/api';
+import { createContext, useContext, useState } from 'react';
+import {
+  getCurrentSessionUser,
+  loginWorkshopAccount,
+  logoutWorkshopAccount,
+  registerWorkshopAccount,
+} from '../services/workshopStore';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    async function restoreSession() {
-      const token = getStoredToken();
-      if (!token) {
-        if (active) setIsLoading(false);
-        return;
-      }
-
-      try {
-        const res = await apiRequest('/auth/me', { token });
-        if (active) {
-          setUser(res.user);
-        }
-      } catch (err) {
-        if (err.status === 401) {
-          setStoredToken('');
-          if (active) setUser(null);
-        }
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    }
-
-    restoreSession();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const [user, setUser] = useState(() => getCurrentSessionUser());
 
   const login = async (credentials) => {
-    const res = await apiRequest('/auth/login', {
-      method: 'POST',
-      body: credentials,
-    });
-    setStoredToken(res.token);
-    setUser(res.user);
-    return res.user;
+    const loggedIn = await loginWorkshopAccount(credentials);
+    setUser(loggedIn);
+    return loggedIn;
   };
 
   const register = async (payload) => {
-    const res = await apiRequest('/auth/register', {
-      method: 'POST',
-      body: payload,
-    });
-    setStoredToken(res.token);
-    setUser(res.user);
-    return res.user;
+    const created = await registerWorkshopAccount(payload);
+    setUser(created);
+    return created;
   };
 
   const logout = () => {
-    setStoredToken('');
+    logoutWorkshopAccount();
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isLoading: false, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
@@ -76,4 +42,3 @@ export function useAuth() {
   }
   return ctx;
 }
-

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest } from '../services/api';
+import { getDashboardSummary } from '../services/workshopStore';
 
 const INITIAL_SUMMARY = {
   todaysJobs: 0,
@@ -52,25 +52,12 @@ export default function DashboardPage() {
       return;
     }
 
-    let active = true;
-    async function loadSummary() {
+    try {
       setSummaryError('');
-      try {
-        const res = await apiRequest('/dashboard/summary');
-        if (active && res?.summary) {
-          setSummary(res.summary);
-        }
-      } catch (err) {
-        if (active) {
-          setSummaryError(err.message);
-        }
-      }
+      setSummary(getDashboardSummary());
+    } catch (err) {
+      setSummaryError(err.message);
     }
-
-    loadSummary();
-    return () => {
-      active = false;
-    };
   }, [user]);
 
   const workshopDisplayName = user?.workshopName || t.brand.shortName;

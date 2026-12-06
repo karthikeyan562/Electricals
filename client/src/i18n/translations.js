@@ -31,8 +31,8 @@ export const translations = {
     },
     summary: {
       sectionTitle: 'Today at the Workshop',
-      sectionSubtitle: 'Live workshop figures will update automatically once database records are added.',
-      syncNotice: 'All dashboard totals—today’s jobs, billing, payments, pending dues, and stock alerts—sync live with MongoDB when signed in.',
+      sectionSubtitle: 'Live workshop figures update automatically from your saved browser storage.',
+      syncNotice: 'All dashboard totals—today’s jobs, billing, payments, pending dues, and stock alerts—are saved in your browser LocalStorage.',
       cards: {
         todaysJobs: {
           label: "Today's Jobs",
@@ -110,7 +110,7 @@ export const translations = {
           title: 'Customer & Vehicle Management',
           phase: 'Phase 2: Customer & Vehicle Database',
           description:
-            'Add, edit, and search customers by name, phone number, or vehicle registration number with full MongoDB persistence in Phase 2.',
+            'Add, edit, and search customers by name, phone number, or vehicle registration number in LocalStorage.',
         },
         stock: {
           title: 'Manage Stock',
@@ -140,7 +140,7 @@ export const translations = {
           title: 'Voice & AI Workshop Assistant',
           phase: 'Phases 6 & 7: Tamil/English Voice & Ollama AI',
           description:
-            'Speak in Tamil or English and query real MongoDB workshop data safely using Ollama in Phases 6 and 7.',
+            'Speak in Tamil or English and query real workshop data safely using LocalStorage and optional Ollama.',
         },
       },
     },
@@ -164,7 +164,7 @@ export const translations = {
       signInTitle: 'Workshop Sign In',
       signInSubtitle: 'Sign in with your phone number to manage customers, vehicles, stock, and bills.',
       registerTitle: 'Create Workshop Account',
-      registerSubtitle: 'Set up your My Electrical workshop account to securely save records in MongoDB.',
+      registerSubtitle: 'Set up your My Electrical workshop account to save records directly in browser LocalStorage.',
       switchToRegister: 'New workshop setup? Create an account',
       switchToLogin: 'Already have an account? Sign in',
       ownerNameLabel: 'Owner Name',
@@ -179,7 +179,7 @@ export const translations = {
       registerButton: 'Create Account',
       signingIn: 'Signing in...',
       creatingAccount: 'Creating account...',
-      signedInPrompt: 'Sign in to view live MongoDB workshop counts and manage customers.',
+      signedInPrompt: 'Sign in to view live workshop counts and manage customers.',
       signedInAs: 'Signed in as',
     },
     customers: {
@@ -399,6 +399,7 @@ export const translations = {
       vehicleLabel: 'Vehicle',
       complaintLabel: 'Repair Description',
       printBtn: 'Print / Save PDF',
+      downloadBtn: 'Download Bill',
       whatsappBtn: 'Share via WhatsApp',
       whatsappHint: 'WhatsApp shares a readable bill summary. Use "Print / Save PDF" to download the PDF and attach it manually if needed.',
       paymentModalTitle: 'Record Pending Payment',
@@ -464,8 +465,8 @@ export const translations = {
         'Which parts were used the most this month?',
         'Add two fuses',
       ],
-      aiSourceOllama: 'Explained by Ollama using verified MongoDB data',
-      aiSourceDirect: 'Answered directly from verified MongoDB data (Ollama offline)',
+      aiSourceOllama: 'Explained by Ollama using verified LocalStorage data',
+      aiSourceDirect: 'Answered directly from verified LocalStorage data',
       confirmStockTitle: 'Confirm Stock Update',
       confirmStockBtn: 'Confirm & Add Stock',
       confirmBillTitle: 'Confirm Opening New Bill',
@@ -505,8 +506,8 @@ export const translations = {
     },
     summary: {
       sectionTitle: 'இன்றைய பட்டறை சுருக்கம்',
-      sectionSubtitle: 'தரவுத்தளத்தில் பதிவுகள் சேர்க்கப்பட்டவுடன் இன்றைய கணக்குகள் தானாக புதுப்பிக்கப்படும்.',
-      syncNotice: 'உள்நுழைந்ததும் இன்றைய வேலைகள், பில் தொகை, பெற்ற தொகை, நிலுவை மற்றும் இருப்பு எச்சரிக்கைகள் தரவுத்தளத்துடன் நேரடியாக இணையும்.',
+      sectionSubtitle: 'சேமிக்கப்பட்ட உலாவி சேமிப்பகத்தில் இருந்து இன்றைய கணக்குகள் தானாக புதுப்பிக்கப்படும்.',
+      syncNotice: 'உள்நுழைந்ததும் இன்றைய வேலைகள், பில் தொகை, பெற்ற தொகை, நிலுவை மற்றும் இருப்பு எச்சரிக்கைகள் உலாவியின் LocalStorage-இல் சேமிக்கப்படும்.',
       cards: {
         todaysJobs: {
           label: 'இன்றைய வேலைகள்',
@@ -873,6 +874,7 @@ export const translations = {
       vehicleLabel: 'வாகனம்',
       complaintLabel: 'பழுது விவரம்',
       printBtn: 'அச்சிடு / பிடிஎப் சேமிக்க',
+      downloadBtn: 'பில்லை பதிவிறக்க',
       whatsappBtn: 'வாட்ஸ்அப் மூலம் பகிரவும்',
       whatsappHint: 'வாட்ஸ்அப் எளிய பில் சுருக்கத்தை அனுப்பும். பிடிஎப் கோப்பை பதிவிறக்கம் செய்ய "அச்சிடு / பிடிஎப் சேமிக்க" பயன்படுத்தி கைமுறையாக இணைக்கலாம்.',
       paymentModalTitle: 'பாக்கி கட்டணம் பதிவு செய்க',
@@ -938,8 +940,8 @@ export const translations = {
         'இந்த மாதம் அதிகம் பயன்படுத்தப்பட்ட பொருட்கள் எவை?',
         'இரண்டு ஃபியூஸ் சேர்.',
       ],
-      aiSourceOllama: 'உறுதி செய்யப்பட்ட தரவுகளுடன் Ollama விளக்கியது',
-      aiSourceDirect: 'உறுதி செய்யப்பட்ட MongoDB தரவுகளில் இருந்து நேரடி பதில் (Ollama இணைக்கப்படவில்லை)',
+      aiSourceOllama: 'உறுதி செய்யப்பட்ட LocalStorage தரவுகளுடன் Ollama விளக்கியது',
+      aiSourceDirect: 'உறுதி செய்யப்பட்ட LocalStorage தரவுகளில் இருந்து நேரடி பதில்',
       confirmStockTitle: 'இருப்பு புதுப்பிப்பை உறுதி செய்யவும்',
       confirmStockBtn: 'உறுதி செய்து இருப்பு சேர்க்கவும்',
       confirmBillTitle: 'புதிய பில் திறப்பதை உறுதி செய்யவும்',

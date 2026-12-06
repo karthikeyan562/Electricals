@@ -8,36 +8,15 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
+  Download,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { apiRequest } from '../services/api';
-
-function buildWhatsAppUrl(bill, workshopName, lang, t) {
-  const c = t.common.currencySymbol;
-  const dateStr = new Date(bill.billDate).toLocaleString(lang === 'ta' ? 'ta-IN' : 'en-IN');
-  const lines = [
-    `*${workshopName}*`,
-    `${t.billing.billNoLabel}: ${bill.billNumber}`,
-    `${t.billing.billDateLabel}: ${dateStr}`,
-    `${t.billing.customerLabel}: ${bill.customerName}`,
-    bill.vehicleRegistration ? `${t.billing.vehicleLabel}: ${bill.vehicleRegistration}` : '',
-    `${t.billing.complaintLabel}: ${bill.complaint}`,
-    '',
-    `*${t.billing.totalAmountLabel}: ${c}${bill.totalAmount}*`,
-    `${t.billing.amountReceivedLabel}: ${c}${bill.amountReceived}`,
-    `${t.billing.balanceDueLabel}: ${c}${bill.balanceDue}`,
-    `${t.billing.paymentStatuses[bill.paymentStatus]}`,
-  ]
-    .filter(Boolean)
-    .join('\n');
-
-  const digits = String(bill.customerPhone || '').replace(/\D/g, '');
-  const formattedPhone = digits.length === 10 ? `91${digits}` : digits;
-  const encoded = encodeURIComponent(lines);
-  return formattedPhone
-    ? `https://wa.me/${formattedPhone}?text=${encoded}`
-    : `https://api.whatsapp.com/send?text=${encoded}`;
-}
+import {
+  finalizeDraftBill,
+  getBillDetails,
+  recordBillPayment,
+} from '../services/workshopStore';
+import { buildWhatsAppBillUrl, downloadInvoiceFile } from '../utils/invoiceShare';
 
 export default function InvoicePage() {
   const { id } = useParams();
@@ -69,7 +48,7 @@ export default function InvoicePage() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiRequest(`/bills/${id}`);
+      const res = getBillDetails(id);
       setBill(res.bill);
       setPayments(res.payments || []);
       setWorkshop(res.workshop);
@@ -89,7 +68,7 @@ export default function InvoicePage() {
     setError('');
     setSuccess('');
     try {
-      await apiRequest(`/bills/${id}/finalize`, { method: 'POST' });
+      finalizeDraftBill(id);
       setSuccess(t.billing.finalizedSuccess);
       await loadInvoice();
     } catch (err) {
@@ -103,13 +82,10 @@ export default function InvoicePage() {
     setSuccess('');
     setPaying(true);
     try {
-      await apiRequest(`/bills/${id}/payments`, {
-        method: 'POST',
-        body: {
-          amount: Number(payAmount),
-          method: payMethod,
-          notes: payNotes,
-        },
+      recordBillPayment(id, {
+        amount: Number(payAmount),
+        method: payMethod,
+        notes: payNotes,
       });
       setPayOpen(false);
       setPayNotes('');
@@ -135,7 +111,7 @@ export default function InvoicePage() {
   }
 
   const workshopName = workshop?.workshopName || t.brand.shortName;
-  const whatsappUrl = buildWhatsAppUrl(bill, workshopName, lang, t);
+  const whatsappUrl = buildWhatsAppBillUrl(bill, workshopName, lang, t);
 
   return (
     <div className="page-stack">
@@ -168,6 +144,14 @@ export default function InvoicePage() {
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => window.print()}>
             <Printer size={16} aria-hidden="true" />
             <span>{t.billing.printBtn}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => downloadInvoiceFile(bill, workshopName, lang, t)}
+          >
+            <Download size={16} aria-hidden="true" />
+            <span>{t.billing.downloadBtn}</span>
           </button>
           <a
             href={whatsappUrl}

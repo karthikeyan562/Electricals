@@ -15,7 +15,12 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest } from '../services/api';
+import {
+  createBill,
+  createCustomer,
+  listCustomers,
+  listProducts,
+} from '../services/workshopStore';
 
 const round2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
 
@@ -77,14 +82,11 @@ export default function NewBillPage() {
       setLoadingInit(true);
       setError('');
       try {
-        const [custRes, prodRes] = await Promise.all([
-          apiRequest('/customers'),
-          apiRequest('/stock/products'),
-        ]);
+        const custList = listCustomers();
+        const prodList = listProducts();
         if (!active) return;
-        const custList = custRes.customers || [];
         setCustomers(custList);
-        setProducts(prodRes.products || []);
+        setProducts(prodList);
 
         const preselectedId = searchParams.get('customerId');
         if (preselectedId) {
@@ -158,11 +160,7 @@ export default function NewBillPage() {
     setError('');
     setCreatingCustomer(true);
     try {
-      const res = await apiRequest('/customers', {
-        method: 'POST',
-        body: quickCust,
-      });
-      const created = res.customer;
+      const created = createCustomer(quickCust);
       setCustomers((prev) => [created, ...prev]);
       handlePickCustomer(created);
       setQuickCust({ name: '', phone: '', registrationNumber: '', brand: '', model: '' });
@@ -345,15 +343,12 @@ export default function NewBillPage() {
         notes,
       };
 
-      const res = await apiRequest('/bills', {
-        method: 'POST',
-        body: payload,
-      });
+      const createdBill = createBill(payload);
 
-      navigate(`/bills/${res.bill._id}`, {
+      navigate(`/bills/${createdBill._id}`, {
         state: {
           justCreated: true,
-          status: res.bill.status,
+          status: createdBill.status,
         },
       });
     } catch (err) {

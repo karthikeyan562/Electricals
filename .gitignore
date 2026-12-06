@@ -1,6 +1,28 @@
+# Dependencies & Build Outputs
 node_modules/
 dist/
+
+# Environment & Secrets (keep .env.example)
 .env
 .env.local
+.env.*.local
+!.env.example
+
+# Logs
 *.log
 
+# Large Video & Media Files
+*.mov
+*.MOV
+*.mp4
+*.MP4
+*.avi
+*.mkv
+*.webm
+*.flv
+*.wmv
+*.m4v
+
+# OS Files
+.DS_Store
+Thumbs.db

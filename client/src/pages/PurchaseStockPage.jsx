@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, PackagePlus, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { apiRequest } from '../services/api';
+import { listProducts, recordPurchase } from '../services/workshopStore';
 
 export default function PurchaseStockPage() {
   const { lang, t } = useLanguage();
@@ -24,8 +24,7 @@ export default function PurchaseStockPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiRequest('/stock/products');
-      setProducts(res.products || []);
+      setProducts(listProducts());
     } catch (err) {
       setError(err.message);
     } finally {
@@ -54,15 +53,12 @@ export default function PurchaseStockPage() {
     setSuccess('');
     setSaving(true);
     try {
-      await apiRequest('/stock/purchase', {
-        method: 'POST',
-        body: {
-          productId: selectedId,
-          quantity: Number(quantity),
-          purchasePrice: Number(purchasePrice || 0),
-          supplierName,
-          reason,
-        },
+      recordPurchase({
+        productId: selectedId,
+        quantity: Number(quantity),
+        purchasePrice: Number(purchasePrice || 0),
+        supplierName,
+        reason,
       });
       setSuccess(t.stock.purchaseSuccess);
       setQuantity('1');

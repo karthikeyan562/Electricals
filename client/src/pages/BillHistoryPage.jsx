@@ -8,14 +8,23 @@ import {
   Trash2,
   ArrowRight,
   AlertCircle,
+  Share2,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { apiRequest } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import {
+  deleteDraftBill,
+  finalizeDraftBill,
+  listBills,
+} from '../services/workshopStore';
+import { buildWhatsAppBillUrl } from '../utils/invoiceShare';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 export default function BillHistoryPage() {
   const { lang, t } = useLanguage();
+  const { user } = useAuth();
   const currency = t.common.currencySymbol;
+  const workshopName = user?.workshopName || t.brand.shortName;
 
   const [bills, setBills] = useState([]);
   const [search, setSearch] = useState('');
@@ -32,13 +41,13 @@ export default function BillHistoryPage() {
     setLoading(true);
     setError('');
     try {
-      const params = new URLSearchParams();
-      if (search.trim()) params.set('search', search.trim());
-      if (statusFilter !== 'all') params.set('status', statusFilter);
-      if (paymentFilter !== 'all') params.set('paymentStatus', paymentFilter);
-      const qs = params.toString() ? `?${params.toString()}` : '';
-      const res = await apiRequest(`/bills${qs}`);
-      setBills(res.bills || []);
+      setBills(
+        listBills({
+          search,
+          status: statusFilter,
+          paymentStatus: paymentFilter,
+        })
+      );
     } catch (err) {
       setError(err.message);
     } finally {
@@ -57,7 +66,7 @@ export default function BillHistoryPage() {
     setError('');
     setSuccess('');
     try {
-      await apiRequest(`/bills/${billId}/finalize`, { method: 'POST' });
+      finalizeDraftBill(billId);
       setSuccess(t.billing.finalizedSuccess);
       await loadBills();
     } catch (err) {
@@ -71,7 +80,7 @@ export default function BillHistoryPage() {
     setError('');
     setSuccess('');
     try {
-      await apiRequest(`/bills/${deleteTarget._id}`, { method: 'DELETE' });
+      deleteDraftBill(deleteTarget._id);
       setDeleteTarget(null);
       setSuccess(t.billing.draftDeletedSuccess);
       await loadBills();
@@ -212,6 +221,15 @@ export default function BillHistoryPage() {
                     <span>{t.billing.openInvoiceBtn}</span>
                     <ArrowRight size={15} aria-hidden="true" />
                   </Link>
+                  <a
+                    href={buildWhatsAppBillUrl(b, workshopName, lang, t)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-success btn-sm"
+                  >
+                    <Share2 size={15} aria-hidden="true" />
+                    <span>{t.billing.whatsappBtn}</span>
+                  </a>
                   {b.status === 'draft' && (
                     <>
                       <button

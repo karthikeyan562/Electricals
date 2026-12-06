@@ -2,24 +2,14 @@
 
 Bilingual (English & Tamil) mobile-first workshop management web application for automotive electrical repair shops.
 
-## Tech Stack
-- **Frontend**: React, Vite, React Router, CSS (mobile-first responsive design, `Inter` + `Noto Sans Tamil`)
-- **Backend**: Node.js, Express, Mongoose, JWT (`bcryptjs` + `jsonwebtoken`)
-- **Database**: MongoDB
-- **AI & Voice**: Web Speech API (with manual fallback) + optional local Ollama integration
-
-## Project Structure
-- `client/` — Mobile-first React + Vite frontend
-- `server/` — Express REST API (`config/`, `controllers/`, `middleware/`, `models/`, `routes/`, `services/`, `tests/`)
-
-## Prerequisites
-1. **Node.js** (v18+ recommended)
-2. **MongoDB** running locally (`mongodb://127.0.0.1:27017/sk_electrical_stock`) or a MongoDB Atlas connection string
-3. *(Optional)* **Ollama** running locally on `http://127.0.0.1:11434` (`ollama pull llama3.2`) for natural-language AI formatting. If Ollama is not running, the assistant still responds using verified MongoDB data.
+## Storage & Architecture
+- **Frontend**: React, Vite, React Router, CSS (dark obsidian & amber-gold theme, `Inter` + `Noto Sans Tamil`)
+- **Data Storage**: Browser `LocalStorage` (workshop accounts, customers, vehicles, spare parts, stock history, bills, labour charges, payments — **zero external database or MongoDB required**)
+- **Backend (`server/`)**: Lightweight database-free Express server (`/api/health` and optional local `/api/assistant/ask` Ollama helper)
 
 ## Quick Start
 
-1. **Install dependencies** (if not already installed):
+1. **Install dependencies**:
    ```powershell
    cd server
    npm install
@@ -27,30 +17,33 @@ Bilingual (English & Tamil) mobile-first workshop management web application for
    npm install
    ```
 
-2. **Environment files**:
-   `server\.env` and `client\.env` are pre-configured for local development. Update `server\.env` (`JWT_SECRET`, `MONGODB_URI`, `OLLAMA_MODEL`) before deploying to production.
-
-3. **Start the Backend API** (Terminal 1):
+2. **Start the Backend** (Terminal 1):
    ```powershell
    cd server
    npm run dev
    ```
 
-4. **Start the Frontend** (Terminal 2):
+3. **Start the Frontend** (Terminal 2):
    ```powershell
    cd client
    npm run dev
    ```
-   Open `http://localhost:5173` (Vite proxies `/api` requests automatically to `http://127.0.0.1:5000`, so `localhost`, `127.0.0.1`, and LAN mobile testing on the same Wi-Fi all work without CORS errors).
+   Open `http://localhost:5173`. Create your workshop account on `/login`, and all workshop records save automatically in browser `LocalStorage`.
 
 ## Running Checks
 ```powershell
-# Backend unit tests
+# Backend tests
 cd server
 npm test
 
-# Frontend production build
+# Frontend LocalStorage store tests & production build
 cd client
+node --test tests/*.test.mjs
 npm run build
 ```
 
+## Deploying as ONE Vercel Multi-Service Project
+1. Push the repository to GitHub (`https://github.com/karthikeyan562/Electricals`).
+2. Open [vercel.com/new](https://vercel.com/new) and import **`karthikeyan562/Electricals`** (Vercel detects `vercel.json` at the repo root with `frontend` in `client/` and `backend` in `server/`).
+3. **No database or `MONGODB_URI` environment variables are required.**
+4. Click **Deploy** to get your single public `.vercel.app` URL.

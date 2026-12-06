@@ -12,7 +12,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { apiRequest } from '../services/api';
+import { exportWorkshopBackup, getWorkshopReports } from '../services/workshopStore';
 
 const PERIODS = ['daily', 'weekly', 'monthly', 'all'];
 
@@ -31,8 +31,7 @@ export default function ReportsPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiRequest(`/reports?period=${period}`);
-      setReport(res.report);
+      setReport(getWorkshopReports(period));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -49,8 +48,8 @@ export default function ReportsPage() {
     setSuccess('');
     setDownloading(true);
     try {
-      const res = await apiRequest('/reports/backup');
-      const blob = new Blob([JSON.stringify(res.backup, null, 2)], {
+      const backup = exportWorkshopBackup();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
         type: 'application/json',
       });
       const url = URL.createObjectURL(blob);

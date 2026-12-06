@@ -15,7 +15,12 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { apiRequest } from '../services/api';
+import {
+  addVehicleToCustomer,
+  deleteVehicle,
+  getCustomerById,
+  updateVehicle,
+} from '../services/workshopStore';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 const EMPTY_VEHICLE = {
@@ -48,8 +53,7 @@ export default function CustomerDetailPage() {
     setLoading(true);
     setError('');
     try {
-      const data = await apiRequest(`/customers/${id}`);
-      setCustomer(data.customer);
+      setCustomer(getCustomerById(id));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -87,16 +91,10 @@ export default function CustomerDetailPage() {
     setSavingVehicle(true);
     try {
       if (editingVehicle) {
-        await apiRequest(`/vehicles/${editingVehicle._id}`, {
-          method: 'PUT',
-          body: vehicleForm,
-        });
+        updateVehicle(editingVehicle._id, vehicleForm);
         setSuccess(t.customers.vehicleUpdatedSuccess);
       } else {
-        await apiRequest(`/customers/${id}/vehicles`, {
-          method: 'POST',
-          body: vehicleForm,
-        });
+        addVehicleToCustomer(id, vehicleForm);
         setSuccess(t.customers.vehicleSavedSuccess);
       }
       setVehicleModalOpen(false);
@@ -114,7 +112,7 @@ export default function CustomerDetailPage() {
     setError('');
     setSuccess('');
     try {
-      await apiRequest(`/vehicles/${deleteTarget._id}`, { method: 'DELETE' });
+      deleteVehicle(deleteTarget._id);
       setDeleteTarget(null);
       setSuccess(t.customers.vehicleDeletedSuccess);
       await loadCustomer();
